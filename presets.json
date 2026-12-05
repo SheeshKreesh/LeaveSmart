@@ -1,0 +1,21 @@
+{
+  "defaults": [
+    {"id":"am","group":"Everyday traffic","label":"Morning commute","when":"work","shape":"peak","time":"07:45","width":50,"amp":0.6,"near":true},
+    {"id":"lunch","group":"Everyday traffic","label":"Lunch hour","when":"work","shape":"peak","time":"12:10","width":30,"amp":0.2,"near":true},
+    {"id":"pm","group":"Everyday traffic","label":"Evening commute","when":"work","shape":"peak","time":"17:00","width":45,"amp":0.6,"near":true},
+    {"id":"wknd","group":"Everyday traffic","label":"Weekend shopping and errands","when":"weekend","shape":"peak","time":"13:00","width":90,"amp":0.3,"near":true}
+  ],
+  "places": [
+    {
+      "id": "columbia-mo",
+      "name": "Columbia, MO",
+      "sources": [
+        {"id":"hick","group":"Schools","label":"Hickman High School","when":"school","shape":"dismissal","time":"16:05","amp":1.5},
+        {"id":"rb","group":"Schools","label":"Rock Bridge High School","when":"school","shape":"dismissal","time":"16:05","amp":1.5},
+        {"id":"bat","group":"Schools","label":"Battle High School","when":"school","shape":"dismissal","time":"16:05","amp":1.5},
+        {"id":"ms","group":"Schools","label":"Middle schools","when":"school","shape":"dismissal","time":"15:50","amp":0.7},
+        {"id":"el","group":"Schools","label":"Elementary schools","when":"school","shape":"dismissal","time":"15:30","amp":0.4}
+      ]
+    }
+  ]
+}

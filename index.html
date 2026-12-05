@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leave Smart: skip the traffic waves</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f5f1;--card:#fff;--tx:#1d2420;--mu:#66706a;--bd:#dcdad2;--ac:#1f7a4d;--acx:#fff;--bad:#c2410c}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141815;--card:#1d231f;--tx:#eceee9;--mu:#9aa59e;--bd:#323a35;--ac:#4fc08a;--acx:#0d1a12;--bad:#fb923c}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1rem;margin:0 0 10px}h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:14px 0 4px}
+.sub,small,.note{color:var(--mu)}.sub{margin:0 0 18px}small,.note{font-size:.82rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:block;font-size:.85rem;color:var(--mu);margin:8px 0 3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+input[type=checkbox]{width:auto}
+.chk{display:flex;align-items:center;gap:8px;margin:0;color:var(--tx);font-size:.95rem}
+.src{display:grid;grid-template-columns:1fr 110px auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}
+.src:last-child{border:0}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--ac);color:var(--acx);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.x{padding:4px 9px;background:transparent;color:var(--mu);border:1px solid var(--bd)}
+.big{font-size:1.35rem;font-weight:700;margin:0 0 4px}.good{color:var(--ac)}.bad{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stat{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.1rem}.stat span{font-size:.78rem;color:var(--mu)}
+.chart{overflow-x:auto}
+details summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<h1>Leave Smart</h1>
+<p class="sub">Find the best time to leave so you skip school, work and event traffic.</p>
+
+<div class="card"><h2>Your trip</h2>
+<div class="row">
+<div><label for="from">From (address)</label><input id="from" placeholder="Only needed for live mode"></div>
+<div><label for="to">To (address)</label><input id="to" placeholder="Only needed for live mode"></div>
+<div><label for="base">Drive time with no traffic (min)</label><input id="base" type="number" min="3" max="180" value="15"></div>
+<div><label for="place">Area</label><select id="place"></select></div>
+<div><label for="day">Day type</label><select id="day">
+<option value="weekday">Weekday, school in session</option><option value="early">Early-release school day</option>
+<option value="noschool">Weekday, no school</option><option value="weekend">Weekend or holiday</option></select></div>
+<div></div>
+<div><label for="t0">Earliest I can leave</label><input id="t0" type="time"></div>
+<div><label for="t1">Latest I can leave</label><input id="t1" type="time"></div>
+</div></div>
+
+<div class="card"><h2>What’s on your route?</h2>
+<p class="note" style="margin:0">Check what your route passes or is affected by. Times are editable. Unchecked items still add a small citywide effect.</p>
+<div id="sources"></div>
+<details style="margin-top:12px"><summary>Add your own event or rush</summary>
+<div class="row">
+<div><label for="cl">Name</label><input id="cl" placeholder="Hospital shift change, game day, factory…"></div>
+<div><label for="ct">Time (end of shift, game, etc.)</label><input id="ct" type="time" value="15:00"></div>
+<div><label for="cs">Shape</label><select id="cs"><option value="dismissal">Sharp spike (bell, shift change, event ends)</option><option value="peak">Broad rush (commute-like)</option></select></div>
+<div><label for="ci">Intensity</label><select id="ci"><option value="0.3">Light</option><option value="0.7" selected>Medium</option><option value="1.5">Heavy</option></select></div>
+<div><label for="cw">Applies on</label><select id="cw"><option value="all">Every day</option><option value="work">Work days</option><option value="school">School days</option><option value="weekend">Weekends</option></select></div>
+<div style="align-self:end"><button class="ghost" id="cadd" type="button">Add to my route</button></div>
+</div></details></div>
+
+<div class="card"><details><summary>Tuning</summary>
+<label for="sev">Traffic severity in your area: <span id="sevv">1.0</span>×</label>
+<input id="sev" type="range" min="0.5" max="2" step="0.1" value="1">
+<h3>Or calibrate from real life</h3>
+<p class="note" style="margin:0">Tell it one time you know how long the drive takes, and it will scale itself to match.</p>
+<div class="row"><div><label for="ca">When you leave</label><input id="ca" type="time"></div>
+<div><label for="cm">Drive takes (min)</label><input id="cm" type="number" min="3" max="240"></div></div>
+<div id="livebox" hidden style="margin-top:12px"><label class="chk"><input type="checkbox" id="live"> Use live Google traffic predictions (needs addresses above)</label></div>
+</details></div>
+
+<button id="go" type="button">Find my best time to leave</button>
+<button class="ghost" id="remind" type="button" style="margin-left:6px">Remind me</button>
+<div id="out" style="margin-top:16px"></div>
+<p class="note">Model mode is an estimate built from typical rush patterns, not measured traffic. Weather, crashes and special events will change real conditions.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const WHEN={work:["weekday","early","noschool"],school:["weekday","early"],weekend:["weekend"],all:["weekday","early","noschool","weekend"]};
+const tm=s=>{const [h,m]=s.split(":").map(Number);return h*60+m};
+const hm=m=>{m=Math.max(0,Math.min(1439,Math.round(m)));return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const fmt=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mi=m%60;return (h%12||12)+":"+String(mi).padStart(2,"0")+" "+(h>=12?"PM":"AM")};
+let P={defaults:[],places:[]},S={near:{},time:{},custom:[]},best=null;
+const save=()=>{try{localStorage.setItem("leavesmart2",JSON.stringify({...S,place:$("place").value,from:$("from").value,to:$("to").value,base:$("base").value}))}catch(e){}};
+
+function all(){const pl=P.places.find(p=>p.id===$("place").value);return [...P.defaults,...(pl?pl.sources:[]),...S.custom]}
+function renderSources(){
+ const g={};all().forEach(s=>(g[s.group||"Custom"]??=[]).push(s));
+ $("sources").innerHTML=Object.entries(g).map(([n,l])=>`<h3>${n}</h3>`+l.map(s=>{
+  const on=S.near[s.id]??!!s.near,t=S.time[s.id]||s.time;
+  return `<div class="src"><label class="chk"><input type="checkbox" data-n="${s.id}" ${on?"checked":""}> ${s.label}</label><input type="time" data-t="${s.id}" value="${t}" aria-label="Time for ${s.label}">${s.custom?`<button class="x" data-r="${s.id}" type="button" aria-label="Remove">✕</button>`:"<span></span>"}</div>`}).join("")).join("");
+}
+$("sources").addEventListener("change",e=>{const d=e.target.dataset;if(d.n)S.near[d.n]=e.target.checked;if(d.t)S.time[d.t]=e.target.value;save()});
+$("sources").addEventListener("click",e=>{const r=e.target.dataset.r;if(r){S.custom=S.custom.filter(c=>c.id!==r);renderSources();save()}});
+$("cadd").onclick=()=>{
+ const label=$("cl").value.trim();if(!label)return;
+ const id="c"+Date.now();
+ S.custom.push({id,custom:true,group:"Custom",label,when:$("cw").value,shape:$("cs").value,time:$("ct").value,width:45,amp:+$("ci").value});
+ S.near[id]=true;$("cl").value="";renderSources();save();
+};
+$("place").onchange=()=>{renderSources();save()};
+$("sev").oninput=()=>$("sevv").textContent=(+$("sev").value).toFixed(1);
+
+// ---- model ----
+function contrib(s,t,day){
+ if(!WHEN[s.when||"all"].includes(day))return 0;
+ const on=S.near[s.id]??!!s.near,f=on?1:0.12,c=tm(S.time[s.id]||s.time)+(day==="early"&&s.when==="school"?-120:0);
+ if(s.shape==="dismissal"){const d=t-(c+6);return s.amp*f*Math.exp(-Math.pow(d/(d<0?12:26),2))}
+ return s.amp*f*Math.exp(-Math.pow((t-c)/(s.width||45),2));
+}
+const extra=(t,day)=>all().reduce((a,s)=>a+contrib(s,t,day),0);
+
+async function live(slots){
+ const from=$("from").value.trim(),to=$("to").value.trim();
+ if(!from||!to)throw new Error("enter both addresses");
+ const now=new Date(),dep=slots.map(m=>{const d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);if(d<=new Date(now.getTime()+120000))d.setDate(d.getDate()+1);return d.toISOString()});
+ const r=await fetch("/api/route",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({origin:from,destination:to,departures:dep})});
+ const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j.minutes;
+}
+
+$("go").onclick=async()=>{
+ save();const day=$("day").value,base=+$("base").value||15;
+ let sev=+$("sev").value,a=tm($("t0").value),z=tm($("t1").value),note="";
+ if(z<=a){$("out").innerHTML='<div class="card bad">Set the latest time after the earliest time.</div>';return}
+ if($("ca").value&&+$("cm").value>base){
+  const e=extra(tm($("ca").value),day);
+  if(e>0.05){sev=Math.min(3,Math.max(0.3,(+$("cm").value/base-1)/e));note=` Calibrated to your ${fmt(tm($("ca").value))} drive (severity ${sev.toFixed(1)}×).`}
+ }
+ const useLive=$("live").checked,step=useLive?Math.max(15,Math.ceil((z-a)/23/5)*5):10,slots=[];
+ for(let m=a;m<=z;m+=step)slots.push(m);
+ let times=null,src="Built-in rush-wave model."+note;
+ if(useLive){
+  $("out").innerHTML='<div class="card">Asking Google for traffic predictions…</div>';
+  try{times=await live(slots);src="Live Google traffic predictions."}
+  catch(e){$("out").innerHTML='<div class="card bad">Live mode failed ('+e.message+'). Showing the model instead.</div>'}
+ }
+ if(!times)times=slots.map(m=>base*(1+extra(m,day)*sev));
+ render(slots,times,src,day,useLive&&times&&src.startsWith("Live"));
+};
+
+function render(slots,times,src,day,isLive){
+ const min=Math.min(...times),bi=times.indexOf(min),first=times[0],max=Math.max(...times),step=slots.length>1?slots[1]-slots[0]:10;
+ let lo=bi,hi=bi;const lim=min*1.15+1;
+ while(lo>0&&times[lo-1]<=lim)lo--;while(hi<times.length-1&&times[hi+1]<=lim)hi++;
+ const saved=first-min,wait=slots[bi]-slots[0];best={t:slots[lo]};
+ const W=Math.max(560,slots.length*22),H=190,bw=W/slots.length;let bars="",lab="";
+ times.forEach((v,i)=>{const h=Math.max(4,(v/max)*(H-40)),x=i*bw,hue=Math.round(130-110*Math.min(1,(v-min)/Math.max(1,max-min)));
+  bars+=`<rect x="${x+2}" y="${H-24-h}" width="${bw-4}" height="${h}" rx="3" fill="hsl(${hue} 60% 45%)"${i>=lo&&i<=hi?' stroke="var(--tx)" stroke-width="2"':""}><title>${fmt(slots[i])}: ${Math.round(v)} min</title></rect>`;
+  if(slots[i]%60===0||i===0)lab+=`<text x="${x+bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--mu)">${fmt(slots[i]).replace(":00","")}</text>`});
+ let why="";
+ if(!isLive&&max-min>3){const wt=slots[times.indexOf(max)],top=all().map(s=>[s.label,contrib(s,wt,day)]).filter(x=>x[1]>0.08).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+  if(top.length)why=`<p class="note">Biggest drivers around ${fmt(wt)}: ${top.join(", ")}.</p>`}
+ const verdict=saved<4?`<p class="big good">Traffic looks light. Leave whenever you like.</p><p>Your drive stays near ${Math.round(min)} minutes across this window.</p>`
+ :wait<5?`<p class="big good">Leave now. It’s already the best time.</p>`
+ :`<p class="big">Leave at ${fmt(slots[bi])} instead of ${fmt(slots[0])}.</p><p>Drive time drops from <b class="bad">${Math.round(first)} min</b> to <b class="good">${Math.round(min)} min</b>. Waiting ${wait} min saves ${Math.round(saved)} min on the road.</p>`;
+ $("out").innerHTML=`<div class="card">${verdict}<div class="stats">
+ <div class="stat"><b>${fmt(slots[lo])}–${fmt(slots[hi]+step)}</b><span>best window</span></div>
+ <div class="stat"><b>${Math.round(first)} min</b><span>leaving at ${fmt(slots[0])}</span></div>
+ <div class="stat"><b>${Math.round(max)} min</b><span>worst case</span></div></div>${why}</div>
+ <div class="card"><h2>Drive time by departure time</h2><div class="chart"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Drive time by departure time">${bars}${lab}</svg></div>
+ <small>Outlined bars are your best window. ${src}</small></div>`;
+}
+
+$("remind").onclick=async()=>{
+ if(!best){$("out").innerHTML='<div class="card">Run the planner first, then set a reminder.</div>';return}
+ try{
+  if(!("Notification"in window)||await Notification.requestPermission()!=="granted")throw 0;
+  const d=new Date();d.setHours(Math.floor(best.t/60),best.t%60,0,0);const ms=d-new Date()-5*60000;
+  if(ms<=0){new Notification("Leave Smart","It’s a good time to leave now.");return}
+  setTimeout(()=>new Notification("Leave Smart","Leave in 5 minutes for the lightest traffic."),ms);
+  $("remind").textContent="Reminder set for "+fmt(best.t-5);
+ }catch(e){$("out").insertAdjacentHTML("afterbegin",'<div class="card bad">Notifications aren’t available here. Keep this tab open and check back at '+fmt(best.t)+'.</div>')}
+};
+
+(async function init(){
+ try{P=await (await fetch("presets.json")).json()}catch(e){}
+ $("place").innerHTML='<option value="">Generic (no local schools)</option>'+P.places.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
+ try{const sv=JSON.parse(localStorage.getItem("leavesmart2")||"{}");
+  S={near:sv.near||{},time:sv.time||{},custom:sv.custom||[]};
+  $("place").value=sv.place??(P.places[0]?P.places[0].id:"");
+  ["from","to","base"].forEach(k=>{if(sv[k])$(k).value=sv[k]})}catch(e){$("place").value=P.places[0]?P.places[0].id:""}
+ const n=new Date(),a=Math.ceil((n.getHours()*60+n.getMinutes())/10)*10;
+ $("t0").value=hm(a);$("t1").value=hm(Math.min(1430,a+180));
+ renderSources();
+ try{const j=await (await fetch("/api/route")).json();if(j.live)$("livebox").hidden=false}catch(e){}
+})();
+</script></body></html>

@@ -1,0 +1,8 @@
+{
+  "name": "leave-smart",
+  "version": "1.0.0",
+  "description": "Find the best time to leave so you skip school, shift-change and commute traffic.",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": { "dev": "vercel dev" }
+}
